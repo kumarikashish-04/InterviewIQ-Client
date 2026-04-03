@@ -1,0 +1,134 @@
+import React from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import {motion} from 'motion/react'
+import { BsRobot,BsCoin } from 'react-icons/bs'    
+import {HiOutlineLogout} from 'react-icons/hi'
+import {IoSparkles} from 'react-icons/io5'
+import {FaUserAstronaut} from 'react-icons/fa'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ServerUrl } from '../App'
+import axios from 'axios'
+import { setUserData } from '../redux/userSlice'
+import AuthModel from './AuthModel'
+
+
+
+const Navbar = () => {
+   
+    const userData=useSelector((state)=>state.user)
+    const[showCreditPopup,setShowCreditPopup]=useState(false) 
+    const [showUserPopup,setShowUserPopup]=useState(false)
+    const navigate=useNavigate()
+    const dispatch=useDispatch()
+
+    const [showAuth,setshowAuth]=useState(false)
+
+
+
+    const handleLogout =async()=>{
+        try{
+            await axios.get(ServerUrl+"/api/auth/logout",{withCredentials:true})
+            dispatch(setUserData(null))
+            setShowUserPopup(false)
+            setShowCreditPopup(false)
+            navigate("/")
+        }
+        catch(error){
+            console.error("Error during logout:", error)
+        }
+    }   
+
+
+  return (
+    <div  className='bg-[#f3f3f3] flex justify-center px-4 pt-6'>
+        <motion.div
+        initial={{opacity:0 ,y:-40}}
+        animate={{opacity:1 ,y:0}}
+        transition={{duration:0.5,delay:0.02}}
+        className='w-full max-w-6xl bg-white rounded-[24px] shadow-sm
+        border border-gray-200 px-8 py-4 flex justify-between items-center relative
+        ' >
+            <div className='flex items-center gap-3 cursor-pointer'>
+                <div className='bg-black text-white p-2 rounded-lg'>
+                    <BsRobot size={18}/>
+                </div>
+                <h1 className='font-semibold hidden md:block'>InterviewIQ.AI</h1>
+             </div>
+            <div className='flex items-center gap-6 relative'>
+                <div className='relative'>
+                    <button
+                    onClick={()=>{
+                        if(!userData?.userData){
+                            setshowAuth(true)
+                            return;
+                        }
+                        setShowCreditPopup(!showCreditPopup);
+                        setShowUserPopup(false)
+                    }}
+                    className='flex items-center gap-2
+                     bg-gray-100 text-md px-4 py-2
+                     rounded-full hover:bg-gray-200 transition'>
+                        <BsCoin size={20} className='text-black' />
+                        {userData ?.userData?.user?.credits || 0}
+                     </button>
+                     {showCreditPopup && (
+                        <div className='absolute right-[-50px] mt-5 mr-10 w-64 bg-white shadow-xl border border-gray-200 rounded-xl
+                        p-5 z-50'>
+                            <p className='text-sm text-gray-500 flex items-center gap-2 mb-4'>Need more credits to continue interview? 
+                            </p>
+                            <button 
+                            onClick={() => {
+                                
+                                navigate('/pricing');
+                            }}
+                            className='bg-black text-white px-4 py-2 rounded-xl hover:bg-gray-200 hover:text-black transition'>
+                                Buy More Credits
+                            </button>
+                        </div>)}
+                </div>
+                <div
+                className='relative'>
+                    <button
+                    onClick={()=>{ 
+                        if(!userData?.userData){
+                            setshowAuth(true)
+                            return;
+                        }
+                        setShowUserPopup(!showUserPopup);
+                        setShowCreditPopup(false)
+                    }}
+                    className='flex items-center gap-2
+                     bg-black text-white text-xl px-4 py-2
+                     rounded-full hover:bg-gray-200 hover:text-black transition'>
+                        
+                        {userData ?.userData?.user?.name.slice(0,1).toUpperCase() ||
+                    <FaUserAstronaut size={20} className='text-blue-500' />}
+                        </button>
+                        {showUserPopup && (
+                            <div className='absolute right-0 mt-5 mr-[-10px] w-48 bg-white shadow-xl border border-gray-200 rounded-xl
+                            p-5 z-50'>
+                                <p className='text-md text-blue-500 font-medium flex items-center gap-2 mb-1'>
+                                    {userData?.userData?.user?.name }
+
+
+                                </p>
+                                <button onClick={() => navigate('/history')}
+                                 className='w-full text-left text-sm py-2 hover:text-black text-gray-600'>
+                                    Interview History
+                                </button>
+                                <button onClick={handleLogout}
+                                className='w-full text-full text-left text-sm py-2 flex items-center gap-2 text-red-500 '>
+                                    <HiOutlineLogout size={16} />
+                                    LogOut</button>
+                            </div>)}
+                </div>
+            </div>
+        </motion.div>
+        {showAuth && <AuthModel onClose={() => setshowAuth(false)}/>}
+        
+    </div>
+  )
+}
+
+export default Navbar
