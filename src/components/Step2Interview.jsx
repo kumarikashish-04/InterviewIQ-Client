@@ -4,8 +4,8 @@ import maleVideo from "../assets/Videos/male-ai.mp4";
 import { Timer } from "./Timer";
 import axios from "axios";
 import { ServerUrl } from "../App";
-import { motion } from "motion/react";
-import { FaMicrophone, FaMicrophoneSlash } from "react-icons/fa";
+import { motion, AnimatePresence } from "motion/react";
+import { FaMicrophone, FaMicrophoneSlash, FaRobot, FaUserCircle } from "react-icons/fa";
 import { BsArrowRight } from "react-icons/bs";
 
 const Step2Interview = ({ interviewData, onFinish }) => {
@@ -13,9 +13,7 @@ const Step2Interview = ({ interviewData, onFinish }) => {
 
   const [isIntroPhase, setIsIntroPhase] = useState(true);
   const [isMicOn, setIsMicOn] = useState(true);
-
   const isMicOnRef = useRef(true);
-
   const recognitionRef = useRef(null);
   const isRecognitionRunningRef = useRef(false);
   const [isAIPlaying, setIsAIPlaying] = useState(false);
@@ -41,8 +39,6 @@ const Step2Interview = ({ interviewData, onFinish }) => {
 
   const videoRef = useRef(null);
   const currentQuestion = questions[currentIndex];
-
-  // --------------------------mic setup------------------------
 
   const startMic = () => {
     if (recognitionRef.current && !isRecognitionRunningRef.current && !isAIPlaying) {
@@ -71,252 +67,104 @@ const Step2Interview = ({ interviewData, onFinish }) => {
     const newVal = !isMicOnRef.current;
     isMicOnRef.current = newVal;
     setIsMicOn(newVal);
-
-    if (newVal) {
-      startMic();
-    } else {
-      stopMic();
-    }
+    if (newVal) startMic();
+    else stopMic();
   };
 
-  // Initial voice load — picks female by default
   useEffect(() => {
     const loadVoices = () => {
       const voices = window.speechSynthesis.getVoices();
       if (!voices.length) return;
-
-      const femaleNames = [
-        "Microsoft Zira - English (United States)",
-        "Google UK English Female",
-        "Microsoft Heera - English (India)",
-        "Samantha",
-      ];
-
-      const maleNames = [
-        "Microsoft David - English (United States)",
-        "Google UK English Male",
-        "Microsoft Ravi - English (India)",
-        "Microsoft Mark - English (United States)",
-      ];
-
-      const femaleVoice = femaleNames
-        .map((name) => voices.find((v) => v.name === name))
-        .find(Boolean);
-
-      if (femaleVoice) {
-        setSelectedVoice(femaleVoice);
-        setVoiceGender("female");
-        return;
-      }
-
-      const maleVoice = maleNames
-        .map((name) => voices.find((v) => v.name === name))
-        .find(Boolean);
-
-      if (maleVoice) {
-        setSelectedVoice(maleVoice);
-        setVoiceGender("male");
-        return;
-      }
-
-      setSelectedVoice(voices[0]);
-      setVoiceGender("female");
+      const femaleNames = ["Microsoft Zira - English (United States)", "Google UK English Female", "Microsoft Heera - English (India)", "Samantha"];
+      const maleNames = ["Microsoft David - English (United States)", "Google UK English Male", "Microsoft Ravi - English (India)", "Microsoft Mark - English (United States)"];
+      
+      const preferred = voiceGender === "male" ? maleNames : femaleNames;
+      const voice = preferred.map(n => voices.find(v => v.name === n)).find(Boolean) || voices[0];
+      setSelectedVoice(voice);
     };
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
-  }, []);
-
-  // ✅ NEW: Re-select voice when user toggles gender during intro phase
-  useEffect(() => {
-    if (!isIntroPhase) return;
-
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return;
-
-    const femaleNames = [
-      "Microsoft Zira - English (United States)",
-      "Google UK English Female",
-      "Microsoft Heera - English (India)",
-      "Samantha",
-    ];
-
-    const maleNames = [
-      "Microsoft David - English (United States)",
-      "Google UK English Male",
-      "Microsoft Ravi - English (India)",
-      "Microsoft Mark - English (United States)",
-    ];
-
-    const preferredNames = voiceGender === "male" ? maleNames : femaleNames;
-    const fallbackNames = voiceGender === "male" ? femaleNames : maleNames;
-
-    const preferred = preferredNames
-      .map((name) => voices.find((v) => v.name === name))
-      .find(Boolean);
-
-    if (preferred) {
-      setSelectedVoice(preferred);
-      return;
-    }
-
-    const fallback = fallbackNames
-      .map((name) => voices.find((v) => v.name === name))
-      .find(Boolean);
-
-    if (fallback) {
-      setSelectedVoice(fallback);
-      return;
-    }
-
-    setSelectedVoice(voices[0]);
   }, [voiceGender]);
 
   const videoSource = voiceGender === "male" ? maleVideo : femaleVideo;
 
-  // ----------------------speak function-------------------------
-
   const speakText = (text) => {
     return new Promise((resolve) => {
-      if (!window.speechSynthesis || !selectedVoice) {
-        resolve();
-        return;
-      }
+      if (!window.speechSynthesis || !selectedVoice) { resolve(); return; }
       window.speechSynthesis.cancel();
-
-      const humanText = text.replace(/,/g, ", ...").replace(/\./g, ". ...");
-
-      const utterance = new SpeechSynthesisUtterance(humanText);
+      const utterance = new SpeechSynthesisUtterance(text.replace(/,/g, ", ...").replace(/\./g, ". ..."));
       utterance.voice = selectedVoice;
-      utterance.rate = 0.92;
-      utterance.pitch = 1.05;
-      utterance.volume = 1;
-
-      utterance.onstart = () => {
-        setIsAIPlaying(true);
-        stopMic();
-        videoRef.current?.play();
-      };
-
+      utterance.rate = 0.95;
+      utterance.pitch = 1;
+      utterance.onstart = () => { setIsAIPlaying(true); stopMic(); videoRef.current?.play(); };
       utterance.onend = () => {
-        if (videoRef.current) {
-          videoRef.current.pause();
-          videoRef.current.currentTime = 0;
-        }
+        videoRef.current?.pause();
+        if (videoRef.current) videoRef.current.currentTime = 0;
         setIsAIPlaying(false);
-
-        if (isMicOnRef.current) {
-          startMic();
-        }
-        setTimeout(() => {
-          setSubtitle("");
-          resolve();
-        }, 300);
+        if (isMicOnRef.current) startMic();
+        setTimeout(() => { setSubtitle(""); resolve(); }, 300);
       };
-
       setSubtitle(text);
       window.speechSynthesis.speak(utterance);
     });
   };
 
-  // Intro phase — runs once when voice is ready
   useEffect(() => {
     if (!selectedVoice || !isIntroPhase) return;
-
     const runIntro = async () => {
-      await speakText(
-        `Hi ${userName}, it's great to meet you today. I hope you're feeling confident and ready`
-      );
-      await speakText(
-        "I'll ask you a few questions. Just answer naturally and take your time. Let's begin."
-      );
+      await speakText(`Hi ${userName}, I'm your AI interviewer. Today we'll explore your expertise through a series of tactical questions.`);
+      await speakText("Answer clearly and naturally. Let's begin our session.");
       setIsIntroPhase(false);
     };
-
     runIntro();
   }, [selectedVoice]);
 
   useEffect(() => {
     if (!selectedVoice || isIntroPhase || !currentQuestion) return;
-
     const askQuestion = async () => {
-      await new Promise((r) => setTimeout(r, 800));
-
-      if (currentIndex === questions.length - 2) {
-        await speakText("Alright, next question might be a bit more challenging.");
-      }
-
+      await new Promise(r => setTimeout(r, 1000));
       await speakText(currentQuestion.question);
     };
-
     askQuestion();
   }, [currentIndex, isIntroPhase, selectedVoice]);
 
-  // Timer countdown
   useEffect(() => {
-    if (isIntroPhase) return;
-    if (!currentQuestion) return;
-    if (isSubmitting) return;
-    if (isAIPlaying) return;
-    if (feedback) return;
-
+    if (isIntroPhase || !currentQuestion || isSubmitting || isAIPlaying || feedback) return;
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
+      setTimeLeft(prev => {
+        if (prev <= 1) { clearInterval(timer); return 0; }
         return prev - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
   }, [isIntroPhase, currentIndex, isSubmitting, isAIPlaying, feedback]);
 
-  // Voice to text
   useEffect(() => {
     if (!("webkitSpeechRecognition" in window)) return;
     const recognition = new window.webkitSpeechRecognition();
     recognition.lang = "en-US";
     recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.onresult = (event) => {
-      const transcript = event.results[event.results.length - 1][0].transcript;
-      setAnswer((prev) => prev + " " + transcript);
-    };
-    recognition.onend = () => {
-      isRecognitionRunningRef.current = false;
-    };
-    recognition.onerror = () => {
-      isRecognitionRunningRef.current = false;
-    };
+    recognition.onresult = (e) => setAnswer(prev => prev + " " + e.results[e.results.length - 1][0].transcript);
+    recognition.onend = () => isRecognitionRunningRef.current = false;
     recognitionRef.current = recognition;
   }, []);
 
   const submitAnswer = async () => {
     if (isSubmittingRef.current || feedbackRef.current) return;
-
     stopMic();
     setIsSubmitting(true);
     isSubmittingRef.current = true;
-
     try {
-      const result = await axios.post(
-        ServerUrl + "/api/interview/submit-answer",
-        {
-          interviewId,
-          questionIndex: currentIndexRef.current,
-          answer: answerRef.current,
-          timeTaken: timeLimitRef.current - timeLeft,
-        },
-        { withCredentials: true }
-      );
-
+      const result = await axios.post(ServerUrl + "/api/interview/submit-answer", {
+        interviewId,
+        questionIndex: currentIndexRef.current,
+        answer: answerRef.current,
+        timeTaken: timeLimitRef.current - timeLeft,
+      }, { withCredentials: true });
       setFeedback(result.data.feedback);
       feedbackRef.current = result.data.feedback;
-
       setIsSubmitting(false);
       isSubmittingRef.current = false;
-
       await speakText(result.data.feedback);
     } catch (error) {
       console.error(error);
@@ -326,235 +174,232 @@ const Step2Interview = ({ interviewData, onFinish }) => {
   };
 
   useEffect(() => {
-    if (isIntroPhase || !currentQuestion) return;
-
-    if (timeLeft === 0 && !isSubmittingRef.current && !feedbackRef.current) {
-      submitAnswer();
-    }
+    if (timeLeft === 0 && !isSubmittingRef.current && !feedbackRef.current && !isIntroPhase) submitAnswer();
   }, [timeLeft]);
 
   const handleNext = async () => {
     setAnswer("");
     setFeedback("");
     feedbackRef.current = "";
-
-    if (currentIndex + 1 >= questions.length) {
-      finishInterview();
-      return;
-    }
-
-    await speakText("Alright, let's now move to the next question.");
-
+    if (currentIndex + 1 >= questions.length) { finishInterview(); return; }
     const nextIndex = currentIndex + 1;
     setCurrentIndex(nextIndex);
     currentIndexRef.current = nextIndex;
-
     const nextTimeLimit = questions[nextIndex]?.timeLimit || 60;
     timeLimitRef.current = nextTimeLimit;
     setTimeLeft(nextTimeLimit);
-
-    setTimeout(() => {
-      if (isMicOnRef.current) startMic();
-    }, 500);
+    setTimeout(() => { if (isMicOnRef.current) startMic(); }, 500);
   };
 
   const finishInterview = async () => {
-    stopMic();
-    setIsMicOn(false);
-    isMicOnRef.current = false;
-
+    stopMic(); setIsMicOn(false); isMicOnRef.current = false;
     try {
-      const result = await axios.post(
-        ServerUrl + "/api/interview/finish",
-        { interviewId },
-        { withCredentials: true }
-      );
-      console.log(result.data);
+      const result = await axios.post(ServerUrl + "/api/interview/finish", { interviewId }, { withCredentials: true });
       onFinish(result.data);
-    } catch (error) {
-      console.error(error);
-    }
+    } catch (error) { console.error(error); }
   };
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-        recognitionRef.current.abort();
-      }
+      if (recognitionRef.current) recognitionRef.current.abort();
       window.speechSynthesis.cancel();
     };
   }, []);
 
   return (
-    <div
-      className="min-h-screen bg-linear-to-br from-emerald-50
-      via-white to-teal-100 flex items-center justify-center p-4 sm:p-6"
-    >
-      <div
-        className="w-full max-w-350 min-h-[80vh]
-        bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col lg:flex-row
-        overflow-hidden"
-      >
-        {/* Video section */}
-        <div
-          className="w-full lg:w-[35%] bg-white flex
-          flex-col items-center p-6 space-y-6 border-r border-gray-300"
-        >
-          <div className="w-full max-w-md rounded-2xl overflow-hidden shadow-xl">
-            <video
-              src={videoSource}
-              key={videoSource}
-              ref={videoRef}
-              muted
-              playsInline
-              preload="auto"
-              className="w-full h-auto object-cover"
-            />
+    <div className="min-h-[85vh] bg-surface rounded-[40px] shadow-2xl border border-border flex flex-col lg:flex-row overflow-hidden transition-colors duration-500">
+      {/* Left: AI Visuals */}
+      <div className="w-full lg:w-[40%] bg-primary/5 p-8 flex flex-col items-center border-r border-border relative">
+        <div className="absolute top-4 left-6 flex items-center gap-2">
+          <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-widest text-primary">Live Session</span>
+        </div>
+
+        <div className="w-full aspect-square max-w-sm rounded-[32px] overflow-hidden shadow-2xl border-4 border-surface relative group">
+          <video
+            src={videoSource}
+            ref={videoRef}
+            muted
+            playsInline
+            className="w-full h-full object-cover transition-all duration-700 group-hover:grayscale-0"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-primary rounded-lg text-white">
+                <FaRobot size={16} />
+              </div>
+              <div>
+                <p className="text-white text-xs font-black uppercase tracking-widest">AI Interviewer</p>
+                <p className="text-primary text-[10px] font-bold">Neural Engine Active</p>
+              </div>
+            </div>
           </div>
+        </div>
 
-          {/* Subtitle */}
-          {subtitle && (
-            <div className="w-full max-w-md bg-gray-50 border border-gray-200 p-4 shadow-md rounded-xl">
-              <p className="text-gray-700 text-sm sm:text-base font-medium text-center leading-relaxed">
-                {subtitle}
-              </p>
-            </div>
-          )}
+        <div className="mt-8 w-full space-y-6">
+          <AnimatePresence mode="wait">
+            {subtitle && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="bg-surface/80 backdrop-blur-md border border-primary/20 p-5 rounded-2xl shadow-sm text-center"
+              >
+                <p className="text-text-main text-sm font-semibold italic leading-relaxed">
+                  "{subtitle}"
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          {/* Timer */}
-          <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-md p-6 space-y-5">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-500">Interview Status</span>
-              {isAIPlaying && (
-                <span className="text-sm font-semibold text-emerald-600">
-                  AI Speaking
-                </span>
-              )}
+          <div className="bg-surface border border-border rounded-3xl p-6 shadow-sm">
+            <div className="flex justify-between items-center mb-4">
+              <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">Response Window</span>
+              <div className="flex items-center gap-1.5">
+                <div className={`w-2 h-2 rounded-full ${isAIPlaying ? 'bg-primary animate-ping' : 'bg-text-muted'}`} />
+                <span className="text-[10px] font-bold text-text-main">{isAIPlaying ? 'Processing' : 'Standby'}</span>
+              </div>
             </div>
-            <div className="h-px bg-gray-200" />
-            <div className="flex justify-center">
+            <div className="flex justify-center mb-6">
               <Timer timeLeft={timeLeft} totalTime={currentQuestion?.timeLimit} />
             </div>
-            <div className="h-px bg-gray-200" />
-            <div className="grid grid-cols-2 gap-6 text-center">
-              <div>
-                <span className="text-2xl font-bold text-emerald-600">
-                  {currentIndex + 1}
-                </span>
-                <p className="text-xs text-gray-500">Current Question</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-bg p-3 rounded-2xl text-center border border-border">
+                <p className="text-xl font-black text-primary">{currentIndex + 1}</p>
+                <p className="text-[9px] font-black uppercase text-text-muted">Progress</p>
               </div>
-              <div>
-                <span className="text-2xl font-bold text-emerald-600">
-                  {questions.length}
-                </span>
-                <p className="text-xs text-gray-500">Total Questions</p>
+              <div className="bg-bg p-3 rounded-2xl text-center border border-border">
+                <p className="text-xl font-black text-text-main">{questions.length}</p>
+                <p className="text-[9px] font-black uppercase text-text-muted">Total</p>
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Text section */}
-        <div className="flex-1 flex flex-col p-4 sm:p-6 md:p-8 relative">
-          <h2 className="text-xl sm:text-2xl font-bold text-green-800 mb-6">
-            AI Smart Interview
-          </h2>
-
-          {/* ✅ NEW: Gender toggle — visible only during intro, locked after */}
-          {isIntroPhase ? (
-            <div className="flex items-center justify-center gap-4 mb-6 p-4 bg-gray-50 rounded-2xl border border-gray-200">
-              <span className="text-sm text-gray-500 font-medium">AI Interviewer:</span>
-              <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 shadow-sm p-1">
-                <button
-                  onClick={() => setVoiceGender("female")}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
-                    voiceGender === "female"
-                      ? "bg-emerald-500 text-white shadow"
-                      : "text-gray-400 hover:text-gray-600"
-                  }disabled:opacity-50 disabled:cursor-not-allowed`}
-                >
-                  👩 Female
-                </button>
-                <button
-                  onClick={() => setVoiceGender("male")}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
-                    voiceGender === "male"
-                      ? "bg-emerald-500 text-white shadow"
-                      : "text-gray-400 hover:text-gray-600"
-                  } disabled:opacity-50 disabled:cursor-not-allowed`}
-                >
-                  👨 Male
-                </button>
-              </div>
-              <span className="text-xs text-gray-400">(Select Interviewer Gender)</span>
+      {/* Right: Interaction Workspace */}
+      <div className="flex-1 p-8 md:p-12 flex flex-col relative">
+        {isIntroPhase ? (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex-1 flex flex-col items-center justify-center text-center space-y-10"
+          >
+            <div className="w-20 h-20 bg-primary/10 text-primary rounded-[28px] flex items-center justify-center">
+              <FaUserCircle size={40} />
             </div>
-          ) : (
-            <div className="flex items-center gap-2 mb-4 text-xs text-gray-400">
-              <span>🔒 AI Interviewer: {voiceGender === "female" ? "👩 Female" : "👨 Male"}</span>
+            <div>
+              <h2 className="text-3xl font-black text-text-main mb-3">Welcome, {userName}</h2>
+              <p className="text-text-muted font-medium max-w-md mx-auto">Configuring your digital interviewer. Prepare yourself for the first question.</p>
             </div>
-          )}
-
-          {!isIntroPhase && (
-            <div className="relative bg-gray-50 mb-6 p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <p className="text-xs sm:text-sm text-gray-400 mb-2">
-                Question {currentIndex + 1} of {questions.length}
-              </p>
-              <div className="text-base sm:text-lg font-semibold text-gray-800 leading-relaxed">
-                {currentQuestion?.question}
-              </div>
-            </div>
-          )}
-
-          <textarea
-            onChange={(e) => setAnswer(e.target.value)}
-            value={answer}
-            placeholder="Type your answer here...."
-            className="flex-1 bg-gray-100 p-4 sm:p-6 rounded-2xl resize-none outline-none
-              border border-gray-200 focus:ring-2 focus:ring-emerald-500 transition text-gray-800"
-          />
-
-          {!feedback ? (
-            <div className="flex items-center gap-4 mt-6">
-              <motion.button
-                onClick={toggleMic}
-                whileTap={{ scale: 0.9 }}
-                className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center rounded-full
-                  bg-black text-white shadow-lg"
+            <div className="bg-bg border border-border p-2 rounded-2xl flex gap-2">
+              <button 
+                onClick={() => setVoiceGender('female')}
+                className={`px-8 py-3 rounded-xl font-black text-xs transition-all ${voiceGender === 'female' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text-main'}`}
               >
-                {isMicOn ? <FaMicrophone size={20} /> : <FaMicrophoneSlash size={20} />}
-              </motion.button>
-
-              <motion.button
-                onClick={submitAnswer}
-                disabled={isSubmitting || !!feedback}
-                whileTap={{ scale: 0.9 }}
-                className="flex-1 bg-gradient-to-r from-emerald-600 to-teal-500 text-white
-                  py-3 sm:py-4 rounded-2xl shadow-lg hover:opacity-90 transition font-semibold
-                  disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {isSubmitting ? "Submitting...." : "Submit Answer"}
-              </motion.button>
-            </div>
-          ) : (
-            <motion.div
-              className="mt-6 bg-emerald-50 p-5 rounded-2xl shadow-sm"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <p className="text-emerald-900 font-medium mb-4">{feedback}</p>
-              <button
-                onClick={handleNext}
-                className="w-full bg-gradient-to-r from-emerald-500 to-teal-500
-                text-white py-3 rounded-xl shadow-md hover:opacity-90 transition
-                flex items-center justify-center gap-2"
-              >
-                {currentIndex + 1 >= questions.length ? "Finish Interview" : "Next Question"}
-                <BsArrowRight size={18} />
+                FEMALE INTERFACE
               </button>
+              <button 
+                onClick={() => setVoiceGender('male')}
+                className={`px-8 py-3 rounded-xl font-black text-xs transition-all ${voiceGender === 'male' ? 'bg-primary text-white shadow-lg' : 'text-text-muted hover:text-text-main'}`}
+              >
+                MALE INTERFACE
+              </button>
+            </div>
+            <p className="text-[10px] font-black uppercase tracking-tighter text-text-muted">Interviewer personality selected at start</p>
+          </motion.div>
+        ) : (
+          <>
+            <div className="mb-10 flex justify-between items-start">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-black text-[10px]">
+                  {currentIndex + 1}
+                </div>
+                <h2 className="text-xs font-black uppercase tracking-widest text-text-muted">Question Specification</h2>
+              </div>
+              
+              <button 
+                onClick={() => {
+                  if(window.confirm("Are you sure you want to end this session early? We'll generate a report based on your answered questions.")) {
+                    finishInterview();
+                  }
+                }}
+                className="text-[10px] font-black uppercase tracking-widest text-red-500/60 hover:text-red-500 px-4 py-2 border border-red-500/20 hover:border-red-500/40 rounded-xl transition-all"
+              >
+                End Session
+              </button>
+            </div>
+            <motion.div 
+              key={currentIndex}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="text-2xl font-black text-text-main leading-snug"
+            >
+              {currentQuestion?.question}
             </motion.div>
-          )}
-        </div>
+
+            <div className="flex-1 flex flex-col gap-6">
+              <textarea
+                onChange={(e) => setAnswer(e.target.value)}
+                value={answer}
+                placeholder="Transcribe your response or type manually..."
+                className="flex-1 bg-bg p-8 rounded-[32px] border border-border focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all text-text-main font-semibold resize-none text-lg placeholder:text-text-muted/50 shadow-inner"
+              />
+
+              <AnimatePresence mode="wait">
+                {!feedback ? (
+                  <div className="flex items-center gap-4">
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={toggleMic}
+                      className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all ${
+                        isMicOn ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'bg-surface border border-border text-text-muted'
+                      }`}
+                    >
+                      {isMicOn ? <FaMicrophone size={24} /> : <FaMicrophoneSlash size={24} />}
+                    </motion.button>
+
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={submitAnswer}
+                      disabled={isSubmitting || !answer.trim()}
+                      className="flex-1 bg-text-main text-surface py-5 rounded-2xl font-black text-lg transition-all disabled:opacity-30 flex items-center justify-center gap-3"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <div className="w-5 h-5 border-2 border-surface/20 border-t-surface rounded-full animate-spin" />
+                          ANALYZING DEPTH
+                        </>
+                      ) : "SUBMIT RESPONSE"}
+                    </motion.button>
+                  </div>
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-6"
+                  >
+                    <div className="bg-primary/5 border border-primary/20 p-8 rounded-[32px] relative">
+                      <div className="absolute top-0 right-10 -translate-y-1/2 px-4 py-1 bg-primary text-white text-[10px] font-black uppercase rounded-full">AI Evaluation</div>
+                      <p className="text-text-main font-bold italic leading-relaxed">{feedback}</p>
+                    </div>
+                    <motion.button
+                      whileHover={{ scale: 1.02, x: 5 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleNext}
+                      className="w-full bg-primary text-white py-5 rounded-2xl font-black text-lg shadow-lg shadow-primary/20 flex items-center justify-center gap-3"
+                    >
+                      {currentIndex + 1 >= questions.length ? "FINISH SIMULATION" : "CONTINUE TO NEXT"}
+                      <BsArrowRight size={24} />
+                    </motion.button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

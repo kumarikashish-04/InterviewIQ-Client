@@ -2,13 +2,13 @@ import React, { useEffect } from "react";
 import { FaArrowLeft, FaCheck } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ServerUrl } from "../App"; // ✅ adjust path if needed
-
+import { ServerUrl } from "../App";
+import Navbar from "../components/Navbar";
+import { motion } from "motion/react";
 
 const Pricing = () => {
   const navigate = useNavigate();
 
-  // 🔹 Load Razorpay script
   useEffect(() => {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -58,29 +58,23 @@ const Pricing = () => {
     },
   ];
 
-  // 🔥 Payment Function
   const handlePayment = async (plan) => {
-    console.log("Razorpay Key:", import.meta.env.VITE_RAZORPAY_KEY);
     try {
-      // Step 1 — create order from backend
       const { data } = await axios.post(
         ServerUrl + "/api/payment/create-order",
         { amount: plan.price, planName: plan.name },
         { withCredentials: true }
       );
   
-      // Step 2 — open Razorpay checkout
       const options = {
-        
-        key:  import.meta.env.VITE_RAZORPAY_KEY,       // your test key_id
+        key: import.meta.env.VITE_RAZORPAY_KEY,
         amount: plan.price * 100,
         currency: "INR",
         name: "Interview AI",
         description: `${plan.name} Plan`,
-        order_id: data.orderId,           // ✅ from backend
+        order_id: data.orderId,
   
         handler: async function (response) {
-          // Step 3 — verify payment on backend
           const verify = await axios.post(
             ServerUrl + "/api/payment/verify",
             {
@@ -116,88 +110,90 @@ const Pricing = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-emerald-50 py-16 px-6">
+    <div className="min-h-screen bg-bg transition-colors duration-500">
+      <Navbar />
 
-      {/* HEADER */}
-      <div className="max-w-5xl mx-auto mb-12">
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-6 p-3 rounded-full bg-white shadow hover:shadow-md transition"
-        >
-          <FaArrowLeft className="text-gray-600 hover:text-gray-800" />
-        </button>
+      <div className="py-16 px-6 relative overflow-hidden">
+        {/* Ambient background glows */}
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 blur-[120px] rounded-full" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-primary/10 blur-[100px] rounded-full" />
 
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-gray-800">
-            Pricing Plans
-          </h1>
-          <p className="text-gray-600 text-lg mt-2">
-            Choose the plan that fits your preparation journey
-          </p>
-        </div>
-      </div>
-
-      {/* CARDS */}
-      <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-8">
-
-        {plans.map((plan, index) => (
-          <div
-            key={index}
-            className={`rounded-2xl p-6 shadow-lg transition transform hover:scale-105 
-              ${plan.highlight ? "bg-emerald-600 text-white scale-105" : "bg-white"}`}
+        <div className="max-w-[90%] mx-auto relative z-10">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-16"
           >
-
-            {/* BADGE */}
-            {plan.duration === "year" && (
-              <span className="inline-block mb-2 px-3 py-1 text-xs font-semibold bg-yellow-100 text-yellow-700 rounded-full">
-                Best Value
-              </span>
-            )}
-
-            {/* NAME */}
-            <h2 className={`text-xl font-semibold mb-2 ${plan.highlight ? "text-white" : "text-gray-800"}`}>
-              {plan.name}
-            </h2>
-
-            {/* PRICE */}
-            <p className="text-3xl font-bold mb-2">
-              ₹{plan.price}
-              <span className="text-sm font-medium">
-                {plan.duration === "year" ? " /year" : " /month"}
-              </span>
+            <h1 className="text-5xl font-black text-text-main mb-6 tracking-tight">
+              Invest in Your <span className="text-primary">Future</span>
+            </h1>
+            <p className="text-text-muted text-lg max-w-2xl mx-auto font-medium">
+              Choose the perfect plan to accelerate your interview preparation and land your dream job.
             </p>
+          </motion.div>
 
-            {/* DESC */}
-            <p className={`mb-6 ${plan.highlight ? "text-emerald-100" : "text-gray-500"}`}>
-              {plan.description}
-            </p>
-
-            {/* FEATURES */}
-            <ul className="space-y-3 mb-6">
-              {plan.features.map((feature, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <FaCheck className={`${plan.highlight ? "text-white" : "text-emerald-500"}`} />
-                  <span className={`${plan.highlight ? "text-white" : "text-gray-700"}`}>
-                    {feature}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {/* BUTTON */}
-            <button
-              onClick={() => handlePayment(plan)}
-              className={`w-full py-3 rounded-xl font-semibold transition 
-                ${plan.highlight 
-                  ? "bg-white text-emerald-600 hover:bg-gray-100" 
-                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+          <div className="grid md:grid-cols-3 gap-8 items-stretch">
+            {plans.map((plan, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ y: -8 }}
+                className={`flex flex-col rounded-[32px] p-8 border transition-all duration-300 relative overflow-hidden ${
+                  plan.highlight 
+                    ? "bg-surface border-primary shadow-[0_20px_50px_-15px_rgba(16,185,129,0.2)] scale-105 z-10" 
+                    : "bg-surface border-border shadow-sm hover:shadow-md"
                 }`}
-            >
-              {plan.highlight ? "Get Started" : "Choose Plan"}
-            </button>
-          </div>
-        ))}
+              >
+                {plan.highlight && (
+                  <div className="absolute top-0 right-0 bg-primary text-white text-[10px] uppercase font-black px-4 py-1.5 rounded-bl-2xl">
+                    Most Popular
+                  </div>
+                )}
 
+                <h2 className="text-2xl font-bold text-text-main mb-2">
+                  {plan.name}
+                </h2>
+                
+                <div className="flex items-baseline gap-1 mb-6">
+                  <span className="text-4xl font-black text-text-main">₹{plan.price}</span>
+                  <span className="text-text-muted font-medium text-sm">/{plan.duration}</span>
+                </div>
+
+                <p className="text-text-muted text-sm mb-8 leading-relaxed font-medium">
+                  {plan.description}
+                </p>
+
+                <div className="space-y-4 mb-10 flex-1">
+                  {plan.features.map((feature, i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <div className={`w-5 h-5 rounded-full flex items-center justify-center ${plan.highlight ? "bg-primary/20 text-primary" : "bg-border text-text-muted"}`}>
+                        <FaCheck size={10} />
+                      </div>
+                      <span className="text-sm font-semibold text-text-main/80">
+                        {feature}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handlePayment(plan)}
+                  className={`w-full py-4 rounded-2xl font-bold text-md transition-all ${
+                    plan.highlight 
+                      ? "bg-primary text-white shadow-lg shadow-primary/30" 
+                      : "bg-text-main text-surface hover:bg-primary"
+                  }`}
+                >
+                  {plan.highlight ? "Unlock Pro Now" : "Get Started"}
+                </motion.button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -12,80 +12,78 @@ import { useDispatch } from 'react-redux'
 import { setUserData } from '../redux/userSlice'
 
 
-const Auth = ({isModel=false}) => {
-    const dispatch=useDispatch()
-    const handleGoogleAuth=async()=>{
-        try{
-            const response =await signInWithPopup(auth,provider)
-            console.log(response)
-            let User=response.user
-            let name=User.displayName
-            let email=User.email
-            const result=await axios.post(ServerUrl+"/api/auth/google",{name,email},{
-                withCredentials:true})
-                console.log(result.data)
+const Auth = ({ isModel = false }) => {
+    const dispatch = useDispatch()
+    const handleGoogleAuth = async () => {
+        try {
+            const response = await signInWithPopup(auth, provider)
+            let User = response.user
+            let name = User.displayName
+            let email = User.email
+            const result = await axios.post(ServerUrl + "/api/auth/google", { name, email }, {
+                withCredentials: true
+            })
             dispatch(setUserData(result.data))
-            
-        }
-        catch(error){
+        } catch (error) {
             console.error("Error signing in with Google:", error)
             dispatch(setUserData(null))
         }
     }
 
-
-
-  return (
-    <div className={`w-full 
-    ${isModel ? "py-4"
-     :
-      "min-h-screen bg-white flex items-center justify-center px-6 py-20"}
-      `}>
-        <motion.div 
-         initial={{opacity:0 ,y:-40}}
-         animate={{opacity:1 ,y:0}}
-        transition={{duration:0.6}}
-        className={`
-            w-full
-            ${isModel ? "max-w-md p-8 rounded-3xl" : "max-w-lg p-12 rounded-[32px]"}
-            bg-white shadow-md border border-gray-200
-             flex flex-col items-center
-             
-            `}
+    return (
+        <div className={`w-full ${isModel ? "py-4" : "min-h-[80vh] flex items-center justify-center px-6 py-20"}`}>
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+                className={`w-full ${isModel ? "max-w-md p-8 rounded-3xl" : "max-w-xl p-10 md:p-14 rounded-[40px] shadow-2xl shadow-primary/5"}
+                bg-surface border border-border flex flex-col items-center relative overflow-hidden`}
             >
-            <div className='flex items-center justify-center gap-3 mb-6'>
-                <div className='bg-black text-white p-2 rounded-lg'>
-                    <BsRobot size={18}/> 
+                {/* Decorative background element */}
+                <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 blur-3xl rounded-full" />
+                <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-primary/5 blur-3xl rounded-full" />
+
+                <div className='flex items-center justify-center gap-3 mb-8 relative'>
+                    <motion.div 
+                        whileHover={{ rotate: 360 }}
+                        transition={{ duration: 1 }}
+                        className='bg-primary text-white p-2.5 rounded-xl shadow-lg shadow-primary/20'
+                    >
+                        <BsRobot size={22}/> 
+                    </motion.div>
+                    <h2 className='text-xl font-bold tracking-tight text-text-main'>InterviewIQ.AI</h2>
                 </div>
-                <h2>InterviewIQ.AI</h2>
-            </div>
-            <h1 className='text-2xl md:text-3xl font-semibold text-center
-            leading-snug mb-4'>Continue With {" "}
 
-             <span className='bg-green-100 text-green-600 px-3 py-1 rounded-full inline-flex items-center gap-2'>
-                <IoSparkles size={16} /> 
-                AI Smart Interview
-             </span>
-             </h1>
-             <p className='text-gray-500 text-center text-sm md:text-base leading-relaxed mb-8'>
-                Sign in to start AI-powered mock interviews,
-                track your progress, and unlock detailed performance insights.
-             </p>
+                <h1 className='text-3xl md:text-4xl font-extrabold text-center text-text-main leading-tight mb-6'>
+                    Unlock Your Potential <br />
+                    <span className='text-primary flex items-center justify-center gap-2 mt-2'>
+                        <IoSparkles size={24} /> 
+                        AI Smart Interview
+                    </span>
+                </h1>
 
+                <p className='text-text-muted text-center text-md md:text-lg max-w-sm leading-relaxed mb-10'>
+                    Elevate your career with AI-powered mock interviews and actionable insights.
+                </p>
 
+                <motion.button 
+                    onClick={handleGoogleAuth}
+                    whileHover={{ y: -2, shadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)' }}
+                    whileTap={{ scale: 0.98 }}
+                    className='w-full flex items-center justify-center gap-3 py-4 bg-text-main text-surface rounded-2xl font-bold text-lg transition-all hover:bg-primary'
+                >
+                    <FcGoogle size={24} />
+                    Continue with Google
+                </motion.button>
 
-            <motion.button 
-            onClick={handleGoogleAuth}
-            whileHover={{opacity:0.9,scale:1.05}}
-            whileTap={{opacity:1,scale:0.95}}
-            className='w-full flex items-center justify-center gap-3
-            py-3 bg-black text-white rounded-full shadow-md'>
-                <FcGoogle size={18} />
-                Sign in with Google
-            </motion.button>
-        </motion.div>
-    </div>
-  )
+                {!isModel && (
+                    <p className='mt-8 text-xs text-text-muted text-center'>
+                        By continuing, you agree to our Terms of Service <br /> and Privacy Policy.
+                    </p>
+                )}
+            </motion.div>
+        </div>
+    )
 }
 
 export default Auth
